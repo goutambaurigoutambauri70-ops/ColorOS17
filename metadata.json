@@ -1,0 +1,6 @@
+{
+  "name": "ColorOS 17 Studio",
+  "description": "Interactive ColorOS 17 Alpha 24 customization suite with all 25 modules and a complete downloadable native Android Studio (Kotlin & Jetpack Compose) project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
