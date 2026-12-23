@@ -84,6 +84,7 @@ junit = "4.13.2"
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -129,8 +130,8 @@ android {
         applicationId = "com.coloros17.alpha24"
         minSdk = 24
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.0.0-alpha24"
+        versionCode = 25
+        versionName = "1.0.0-alpha25-launcher"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -189,6 +190,7 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -215,9 +217,14 @@ dependencies {
     path: 'app/proguard-rules.pro',
     category: 'Gradle',
     language: 'proguard',
-    content: `# ColorOS 17 Inspired - Alpha 24 Release Rules
+    content: `# ColorOS 17 Inspired - Alpha 25 Real Launcher Release Rules
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-keep class com.coloros17.alpha24.ColorOSApp { *; }
+-keep class com.coloros17.alpha24.MainActivity { *; }
+-keep class com.coloros17.alpha24.LauncherHomeActivity { *; }
 -keep class com.coloros17.alpha24.core.database.** { *; }
+-keep class com.coloros17.alpha24.core.data.** { *; }
+-keep class com.coloros17.alpha24.feature.launcher.** { *; }
 -keep class com.coloros17.alpha24.feature.notifications.ColorOSNotificationListener { *; }
 -keep class com.coloros17.alpha24.feature.widgets.ColorOSClockWidgetProvider { *; }
 -dontwarn javax.crypto.**
@@ -231,12 +238,31 @@ dependencies {
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only strictly required, explicitly disclosed permissions -->
+    <!-- Strictly required permissions -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Android 11+ (API 30+) Package Visibility for Launcher & Default Home detection -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.HOME_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.MANAGE_DEFAULT_APPS_SETTINGS" />
+        </intent>
+    </queries>
 
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
@@ -253,14 +279,40 @@ dependencies {
         android:theme="@style/Theme.ColorOS17Alpha24"
         tools:targetApi="35">
 
+        <!-- ColorOS 17 Studio Dashboard (Alpha 1-24 control hub) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
             android:theme="@style/Theme.ColorOS17Alpha24"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- REAL Android Default Home Launcher Activity (Android 7 through Android 17) -->
+        <activity
+            android:name=".LauncherHomeActivity"
+            android:exported="true"
+            android:label="@string/launcher_home_label"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:resumeWhilePausing="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
+            android:theme="@style/Theme.ColorOS17Launcher"
+            android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
@@ -308,6 +360,7 @@ dependencies {
     language: 'xml',
     content: `<resources>
     <string name="app_name">ColorOS 17 Studio</string>
+    <string name="launcher_home_label">ColorOS 17 Home</string>
     <string name="notification_listener_label">ColorOS Notification History</string>
     <string name="widget_clock_label">ColorOS Fluid Clock</string>
     <string name="permission_notif_rationale">Required only to capture notification history locally on this device. No data leaves your phone.</string>
@@ -336,6 +389,14 @@ dependencies {
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.ColorOS17Launcher" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
 </resources>
 `,

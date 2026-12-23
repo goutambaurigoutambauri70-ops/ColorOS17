@@ -38,6 +38,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.coloros17.alpha24.core.data.StudioConfig
 import com.coloros17.alpha24.core.designsystem.ColorOSTheme
 import com.coloros17.alpha24.core.navigation.ColorOSNavHost
 
@@ -48,15 +49,74 @@ class MainActivity : ComponentActivity() {
 
         val app = application as ColorOSApp
         setContent {
-            val prefs by app.preferences.state.collectAsState(
-                initial = com.coloros17.alpha24.core.data.StudioConfig()
-            )
+            val prefs by app.preferences.state.collectAsState(initial = StudioConfig())
             ColorOSTheme(
                 darkTheme = prefs.darkMode,
                 accentHex = prefs.accentHex
             ) {
                 ColorOSNavHost(app = app, config = prefs)
             }
+        }
+    }
+}
+`,
+  },
+  {
+    path: 'app/src/main/java/com/coloros17/alpha24/LauncherHomeActivity.kt',
+    category: 'Core Kotlin',
+    language: 'kotlin',
+    content: `package com.coloros17.alpha24
+
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.coloros17.alpha24.core.data.StudioConfig
+import com.coloros17.alpha24.core.designsystem.ColorOSTheme
+import com.coloros17.alpha24.feature.launcher.LauncherHomeScreen
+import kotlinx.coroutines.flow.MutableStateFlow
+
+class LauncherHomeActivity : ComponentActivity() {
+    private val homePressSignal = MutableStateFlow(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        }
+
+        val app = application as ColorOSApp
+        setContent {
+            val prefs by app.preferences.state.collectAsState(initial = StudioConfig())
+            val homeSignal by homePressSignal.collectAsState()
+            ColorOSTheme(
+                darkTheme = prefs.darkMode,
+                accentHex = prefs.accentHex
+            ) {
+                LauncherHomeScreen(
+                    app = app,
+                    config = prefs,
+                    homeSignal = homeSignal
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val isHome = intent.hasCategory(Intent.CATEGORY_HOME) || intent.action == Intent.ACTION_MAIN
+        if (isHome) {
+            homePressSignal.value += 1
         }
     }
 }
@@ -73,6 +133,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.coloros17.alpha24.LauncherHomeActivity
+import com.coloros17.alpha24.MainActivity
 
 object SafeIntents {
     fun launchSafely(context: Context, intent: Intent): Boolean {
@@ -89,6 +151,45 @@ object SafeIntents {
         }
     }
 
+    fun openStudioDashboard(context: Context): Boolean {
+        return try {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun openLauncherHome(context: Context): Boolean {
+        return try {
+            val intent = Intent(context, LauncherHomeActivity::class.java).apply {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_HOME)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun openAppInfo(context: Context, packageName: String): Boolean {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:\$packageName")
+        )
+        return launchSafely(context, intent)
+    }
+
+    fun requestUninstallApp(context: Context, packageName: String): Boolean {
+        val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:\$packageName"))
+        return launchSafely(context, intent)
+    }
+
     fun openNotificationListenerSettings(context: Context): Boolean =
         launchSafely(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
 
@@ -98,7 +199,7 @@ object SafeIntents {
             Uri.parse("package:\${context.packageName}")
         )
         return launchSafely(context, intent) ||
-            launchSafely(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:\${context.packageName}")))
+            openAppInfo(context, context.packageName)
     }
 
     fun openDisplaySettings(context: Context): Boolean =
@@ -148,6 +249,17 @@ object OemCompatibility {
         }
     }
 
+    fun defaultLauncherGuide(oem: OemFamily = detectOem()): String {
+        return when (oem) {
+            OemFamily.OPPO -> "Settings > Apps > Default apps > Home app > Select ColorOS 17 Studio (Home)."
+            OemFamily.REALME -> "Settings > Apps > Default apps > Home app > Select ColorOS 17 Studio (Home). If prompted on Realme UI, confirm 'Always'."
+            OemFamily.SAMSUNG -> "Settings > Apps > Choose default apps > Home app > Select ColorOS 17 Home."
+            OemFamily.XIAOMI -> "Settings > Home screen > Default launcher > Select ColorOS 17 Home. On HyperOS/MIUI, disable 'System launcher lock' if shown."
+            OemFamily.VIVO -> "Settings > Apps > Default apps > Home app > Select ColorOS 17 Home. (Some Vivo devices require enabling 'Change system home screen' in Security settings.)"
+            OemFamily.STANDARD -> "Settings > Apps > Default apps > Home app > Select ColorOS 17 Home."
+        }
+    }
+
     fun openAutoStartSettings(context: Context): Boolean {
         val candidates = listOf(
             ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
@@ -190,7 +302,17 @@ data class StudioConfig(
     val iconShape: String = "squircle",
     val clockStyle: String = "editorial",
     val gridColumns: Int = 4,
+    val iconSizeDp: Int = 54,
+    val gridSpacingDp: Int = 12,
+    val showAppLabels: Boolean = true,
+    val wallpaperMode: String = "gradient_emerald",
     val wallpaperUri: String = "",
+    val dockPackagesJson: String = "[]",
+    val pinnedHomePackagesJson: String = "[]",
+    val hiddenPackagesJson: String = "[]",
+    val foldersJson: String = "[]",
+    val customAppLabelsJson: String = "{}",
+    val drawerSortMode: String = "az",
     val dynamicIslandEnabled: Boolean = true,
     val edgeLightingEnabled: Boolean = true,
     val smartSidebarEnabled: Boolean = true,
@@ -207,7 +329,17 @@ class StudioPreferences(private val context: Context) {
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val GRID_COLUMNS = intPreferencesKey("grid_columns")
+        val ICON_SIZE_DP = intPreferencesKey("icon_size_dp")
+        val GRID_SPACING_DP = intPreferencesKey("grid_spacing_dp")
+        val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
+        val WALLPAPER_MODE = stringPreferencesKey("wallpaper_mode")
         val WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
+        val DOCK_PACKAGES_JSON = stringPreferencesKey("dock_packages_json")
+        val PINNED_HOME_PACKAGES_JSON = stringPreferencesKey("pinned_home_packages_json")
+        val HIDDEN_PACKAGES_JSON = stringPreferencesKey("hidden_packages_json")
+        val FOLDERS_JSON = stringPreferencesKey("folders_json")
+        val CUSTOM_APP_LABELS_JSON = stringPreferencesKey("custom_app_labels_json")
+        val DRAWER_SORT_MODE = stringPreferencesKey("drawer_sort_mode")
         val DYNAMIC_ISLAND = booleanPreferencesKey("dynamic_island")
         val EDGE_LIGHTING = booleanPreferencesKey("edge_lighting")
         val SMART_SIDEBAR = booleanPreferencesKey("smart_sidebar")
@@ -223,8 +355,18 @@ class StudioPreferences(private val context: Context) {
             accentHex = p[Keys.ACCENT_HEX] ?: "#0F9D78",
             iconShape = p[Keys.ICON_SHAPE] ?: "squircle",
             clockStyle = p[Keys.CLOCK_STYLE] ?: "editorial",
-            gridColumns = p[Keys.GRID_COLUMNS] ?: 4,
+            gridColumns = (p[Keys.GRID_COLUMNS] ?: 4).coerceIn(3, 5),
+            iconSizeDp = (p[Keys.ICON_SIZE_DP] ?: 54).coerceIn(40, 72),
+            gridSpacingDp = (p[Keys.GRID_SPACING_DP] ?: 12).coerceIn(6, 24),
+            showAppLabels = p[Keys.SHOW_APP_LABELS] ?: true,
+            wallpaperMode = p[Keys.WALLPAPER_MODE] ?: "gradient_emerald",
             wallpaperUri = p[Keys.WALLPAPER_URI] ?: "",
+            dockPackagesJson = p[Keys.DOCK_PACKAGES_JSON] ?: "[]",
+            pinnedHomePackagesJson = p[Keys.PINNED_HOME_PACKAGES_JSON] ?: "[]",
+            hiddenPackagesJson = p[Keys.HIDDEN_PACKAGES_JSON] ?: "[]",
+            foldersJson = p[Keys.FOLDERS_JSON] ?: "[]",
+            customAppLabelsJson = p[Keys.CUSTOM_APP_LABELS_JSON] ?: "{}",
+            drawerSortMode = p[Keys.DRAWER_SORT_MODE] ?: "az",
             dynamicIslandEnabled = p[Keys.DYNAMIC_ISLAND] ?: true,
             edgeLightingEnabled = p[Keys.EDGE_LIGHTING] ?: true,
             smartSidebarEnabled = p[Keys.SMART_SIDEBAR] ?: true,
@@ -252,7 +394,14 @@ class StudioPreferences(private val context: Context) {
     }
 
     suspend fun setWallpaperUri(uri: String) {
-        context.studioDataStore.edit { it[Keys.WALLPAPER_URI] = uri }
+        context.studioDataStore.edit {
+            it[Keys.WALLPAPER_URI] = uri
+            if (uri.isNotBlank()) it[Keys.WALLPAPER_MODE] = "custom"
+        }
+    }
+
+    suspend fun setWallpaperMode(mode: String) {
+        context.studioDataStore.edit { it[Keys.WALLPAPER_MODE] = mode }
     }
 
     suspend fun setLowEndMode(enabled: Boolean) {
@@ -261,6 +410,42 @@ class StudioPreferences(private val context: Context) {
 
     suspend fun setGridColumns(columns: Int) {
         context.studioDataStore.edit { it[Keys.GRID_COLUMNS] = columns.coerceIn(3, 5) }
+    }
+
+    suspend fun setIconSizeDp(sizeDp: Int) {
+        context.studioDataStore.edit { it[Keys.ICON_SIZE_DP] = sizeDp.coerceIn(40, 72) }
+    }
+
+    suspend fun setGridSpacingDp(spacingDp: Int) {
+        context.studioDataStore.edit { it[Keys.GRID_SPACING_DP] = spacingDp.coerceIn(6, 24) }
+    }
+
+    suspend fun setShowAppLabels(show: Boolean) {
+        context.studioDataStore.edit { it[Keys.SHOW_APP_LABELS] = show }
+    }
+
+    suspend fun setDockPackagesJson(json: String) {
+        context.studioDataStore.edit { it[Keys.DOCK_PACKAGES_JSON] = json }
+    }
+
+    suspend fun setPinnedHomePackagesJson(json: String) {
+        context.studioDataStore.edit { it[Keys.PINNED_HOME_PACKAGES_JSON] = json }
+    }
+
+    suspend fun setHiddenPackagesJson(json: String) {
+        context.studioDataStore.edit { it[Keys.HIDDEN_PACKAGES_JSON] = json }
+    }
+
+    suspend fun setFoldersJson(json: String) {
+        context.studioDataStore.edit { it[Keys.FOLDERS_JSON] = json }
+    }
+
+    suspend fun setCustomAppLabelsJson(json: String) {
+        context.studioDataStore.edit { it[Keys.CUSTOM_APP_LABELS_JSON] = json }
+    }
+
+    suspend fun setDrawerSortMode(mode: String) {
+        context.studioDataStore.edit { it[Keys.DRAWER_SORT_MODE] = mode }
     }
 }
 `,
@@ -375,17 +560,40 @@ abstract class ColorOSDatabase : RoomDatabase() {
     content: `package com.coloros17.alpha24.core.designsystem
 
 import android.graphics.Color as AndroidColor
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 
 fun parseAccentColor(hex: String): Color {
     return try {
         Color(AndroidColor.parseColor(hex))
     } catch (_: IllegalArgumentException) {
         Color(0xFF0F9D78)
+    }
+}
+
+fun iconMaskShape(shapeName: String): Shape {
+    return when (shapeName.lowercase()) {
+        "circle" -> CircleShape
+        "rounded" -> RoundedCornerShape(percent = 20)
+        "teardrop" -> RoundedCornerShape(
+            topStartPercent = 50,
+            topEndPercent = 50,
+            bottomStartPercent = 50,
+            bottomEndPercent = 18
+        )
+        "pebble" -> RoundedCornerShape(
+            topStartPercent = 42,
+            topEndPercent = 28,
+            bottomStartPercent = 28,
+            bottomEndPercent = 42
+        )
+        else -> RoundedCornerShape(percent = 28) // squircle
     }
 }
 
@@ -504,7 +712,7 @@ fun ColorOSNavHost(app: ColorOSApp, config: StudioConfig) {
         ) {
             composable(Routes.HOME) { HomeDashboardScreen(config) { navController.navigate(it) } }
             composable(Routes.LAUNCHER) { LauncherScreen(app, config) { navController.popBackStack() } }
-            composable(Routes.APP_DRAWER) { AppDrawerScreen { navController.popBackStack() } }
+            composable(Routes.APP_DRAWER) { AppDrawerScreen(app, config) { navController.popBackStack() } }
             composable(Routes.CONTROL_CENTER) { ControlCenterScreen { navController.popBackStack() } }
             composable(Routes.NOTIFICATIONS) { NotificationCenterScreen(app) { navController.popBackStack() } }
             composable(Routes.LOCK_SCREEN) { LockScreenStudio(app, config) { navController.popBackStack() } }
