@@ -65,8 +65,8 @@ android.defaults.buildfeatures.buildconfig=true
     language: 'toml',
     content: `[versions]
 agp = "8.7.3"
-kotlin = "2.1.0"
-ksp = "2.1.0-1.0.29"
+kotlin = "2.0.21"
+ksp = "2.0.21-1.0.28"
 coreKtx = "1.15.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
@@ -439,6 +439,28 @@ dependencies {
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
     <monochrome android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>
+`,
+  },
+  {
+    path: 'app/src/main/res/mipmap-anydpi/ic_launcher.xml',
+    category: 'Manifest & Res',
+    language: 'xml',
+    content: `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ic_launcher_bg" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>
+`,
+  },
+  {
+    path: 'app/src/main/res/mipmap-anydpi/ic_launcher_round.xml',
+    category: 'Manifest & Res',
+    language: 'xml',
+    content: `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ic_launcher_bg" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>
 `,
   },
   {

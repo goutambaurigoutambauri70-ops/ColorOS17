@@ -340,6 +340,7 @@ fun AutomationScreen(app: ColorOSApp, onBack: () -> Unit) {
     language: 'kotlin',
     content: `package com.coloros17.alpha24.feature.security
 
+import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -357,8 +358,12 @@ import com.coloros17.alpha24.core.common.SafeIntents
 @Composable
 fun SecurityPrivacyScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val canAuth = BiometricManager.from(context)
-        .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+    val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    } else {
+        BiometricManager.Authenticators.BIOMETRIC_WEAK
+    }
+    val canAuth = BiometricManager.from(context).canAuthenticate(authenticators)
     val status = if (canAuth == BiometricManager.BIOMETRIC_SUCCESS) "Ready" else "Unavailable or not enrolled"
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -446,7 +451,6 @@ import com.coloros17.alpha24.core.data.StudioConfig
 import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
-import javax.crypto.spec.GCMParameterSpec
 
 object SecurityCrypto {
     fun encryptAesGcm(plaintext: ByteArray): Pair<ByteArray, ByteArray> {

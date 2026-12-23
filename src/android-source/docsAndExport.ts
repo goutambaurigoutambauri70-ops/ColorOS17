@@ -123,6 +123,43 @@ Output: \`app/build/outputs/bundle/release/app-release.aab\`
 | Alpha 24 | Complete Gradle + Kotlin source, ProGuard rules, APK/AAB build docs |
 `,
   },
+  {
+    path: '.github/workflows/build-android.yml',
+    category: 'Docs',
+    language: 'markdown',
+    content: `name: Build Android APK & AAB
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build Debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Build Release AAB
+        run: gradle --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ColorOS17-Alpha24-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ColorOS17-Alpha24-Release-AAB
+          path: app/build/outputs/bundle/release/app-release.aab
+`,
+  },
 ];
 
 export const ALL_ANDROID_PROJECT_FILES: AndroidProjectFile[] = [
