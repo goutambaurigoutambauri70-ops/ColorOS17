@@ -130,8 +130,8 @@ android {
         applicationId = "com.coloros17.alpha24"
         minSdk = 24
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.0.0-alpha25-launcher"
+        versionCode = 26
+        versionName = "1.0.0-alpha26-coloros17"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -217,7 +217,7 @@ dependencies {
     path: 'app/proguard-rules.pro',
     category: 'Gradle',
     language: 'proguard',
-    content: `# ColorOS 17 Inspired - Alpha 25 Real Launcher Release Rules
+    content: `# ColorOS 17 Studio - Alpha 26 Release Rules
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 -keep class com.coloros17.alpha24.ColorOSApp { *; }
 -keep class com.coloros17.alpha24.MainActivity { *; }
@@ -225,6 +225,7 @@ dependencies {
 -keep class com.coloros17.alpha24.core.database.** { *; }
 -keep class com.coloros17.alpha24.core.data.** { *; }
 -keep class com.coloros17.alpha24.feature.launcher.** { *; }
+-keep class com.coloros17.alpha24.feature.automation.AutomationWorker { *; }
 -keep class com.coloros17.alpha24.feature.notifications.ColorOSNotificationListener { *; }
 -keep class com.coloros17.alpha24.feature.widgets.ColorOSClockWidgetProvider { *; }
 -dontwarn javax.crypto.**
@@ -241,7 +242,11 @@ dependencies {
     <!-- Strictly required permissions -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
@@ -261,6 +266,9 @@ dependencies {
         </intent>
         <intent>
             <action android:name="android.settings.MANAGE_DEFAULT_APPS_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.BLUETOOTH_SETTINGS" />
         </intent>
     </queries>
 
@@ -507,36 +515,6 @@ dependencies {
     category: 'Manifest & Res',
     language: 'xml',
     content: `<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+<layer-list xmlns:android="http://schemas.android.com/android">
     <item android:drawable="@color/ic_launcher_bg" />
-    <item android:drawable="@drawable/ic_launcher_foreground" />
-</layer-list>
-`,
-  },
-  {
-    path: 'app/src/main/res/mipmap-anydpi/ic_launcher_round.xml',
-    category: 'Manifest & Res',
-    language: 'xml',
-    content: `<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/ic_launcher_bg" />
-    <item android:drawable="@drawable/ic_launcher_foreground" />
-</layer-list>
-`,
-  },
-  {
-    path: 'app/src/main/res/drawable/ic_launcher_foreground.xml',
-    category: 'Manifest & Res',
-    language: 'xml',
-    content: `<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,24A30,30 0 1,0 54,84A30,30 0 1,0 54,24ZM54,36A18,18 0 1,1 54,72A18,18 0 1,1 54,36Z" />
-</vector>
-`,
-  },
-];
+    <item andro
