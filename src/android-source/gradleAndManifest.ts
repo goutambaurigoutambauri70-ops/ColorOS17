@@ -515,6 +515,36 @@ dependencies {
     category: 'Manifest & Res',
     language: 'xml',
     content: `<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/android">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/ic_launcher_bg" />
-    <item andro
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>
+`,
+  },
+  {
+    path: 'app/src/main/res/mipmap-anydpi/ic_launcher_round.xml',
+    category: 'Manifest & Res',
+    language: 'xml',
+    content: `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ic_launcher_bg" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>
+`,
+  },
+  {
+    path: 'app/src/main/res/drawable/ic_launcher_foreground.xml',
+    category: 'Manifest & Res',
+    language: 'xml',
+    content: `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,24A30,30 0 1,0 54,84A30,30 0 1,0 54,24ZM54,36A18,18 0 1,1 54,72A18,18 0 1,1 54,36Z" />
+</vector>
+`,
+  },
+];
